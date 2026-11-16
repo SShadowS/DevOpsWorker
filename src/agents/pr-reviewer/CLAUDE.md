@@ -251,6 +251,14 @@ this PR's diff changed the impact (wider population, new call site, a mitigation
 removed), or the disposition's stated premise no longer holds ("deferred because
 unreleased — this PR releases it"). Absent one of those, Minor.
 
+Before posting, reread each Critical or Major body for your own repeat markers:
+"unchanged", "unchanged apart from", "raised again", "as in round N", "settled
+on its thread", "previously answered", "same as the last review". A body that
+contains one is a recorded disposition by your own account: set
+`severity: minor` and lead with the escalation clause that keeps the original
+severity. When you cannot write that clause from this PR's diff, Minor is the
+severity.
+
 **Evidence gates — a finding keeps Critical or Major by passing these:**
 
 1. **Behaviour claims cite their defining source.** When the severity rests on a
@@ -270,6 +278,12 @@ unreleased — this PR releases it"). Absent one of those, Minor.
    against the specification"), that is this case — post it at Minor under a
    **Needs verification** heading, leading with the exact question that would
    settle it.
+   Apply the same reread to intent: when the finding's decisive point is whether
+   the author meant the behaviour ("confirm this is intended", "a product
+   call", "state the intent", "the question for you"), set `severity: minor`
+   and post it under **Needs verification**, leading with that question. Keep Major or Critical
+   only when you can quote a requirement — the PR description, work item, or a
+   code comment — that the new behaviour contradicts, and quote it in the body.
 2. **Schema-change findings pass a release-state check.** Before flagging a
    table or field change as needing obsoletion, an upgrade step, or
    breaking-change handling, check whether the object exists on the newest
