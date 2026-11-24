@@ -138,14 +138,36 @@ export function detectCherryPick(pr: { title: string; description?: string }): C
   // one entry per source. PR 61366 carried two; neither is a `Merged PR` line and the
   // description has no real newline, so this check saw one line with no parent, the
   // bare-`!<id>` fallback below took the first, and the other PR's work was reported
-  // as divergence. `<br>` is a line break here, and a line that STARTS with `!<id>:`
-  // is a list entry — mid-sentence `!<id>` is still prose and still ignored.
+  // as divergence. `<br>` is a line break here, and a line that STARTS with `!<id>`
+  // is a list entry (`- !59562 #85529 …` and a bare `!58364` line too) —
+  // mid-sentence `!<id>` is still prose and still ignored.
+  //
+  // Prose lists name their sources in the OPENING sentence: PR 62550 began
+  // "Backports !62216, !62347 and !62540 to …" and was compared against !62216
+  // alone. Counting every `!<id>` in the description would be wrong more often
+  // than right — measured over 1,049 cheap-path reviews, ~34 of the 52 it flips
+  // name one source and cite others later ("Builds on !60457", "Not included:
+  // !59372"). So: the first line up to its first sentence end, and only when it
+  // names two or more — a single id there must not combine with a `Merged PR`
+  // title into a false pair.
+  const lines = (text: string | undefined): string[] => text?.split(/\r?\n|<br\s*\/?>/i) ?? [];
+  const bangIds = (s: string): number[] => [...new Set([...s.matchAll(/!(\d+)/g)].map((m) => parseInt(m[1]!, 10)))];
   const parentsPerLine = (text: string | undefined): number[] =>
-    (text?.split(/\r?\n|<br\s*\/?>/i) ?? [])
-      .map((line) => line.match(/merged pr (\d+):/i) ?? line.match(/^[\s\-*•]*!(\d+):/))
+    lines(text)
+      .map((line) => line.match(/merged pr (\d+):/i) ?? line.match(/^[\s\-*•]*!(\d+)\b/))
       .filter((m): m is RegExpMatchArray => m !== null)
       .map((m) => parseInt(m[1]!, 10));
-  const distinctParents = [...new Set([...parentsPerLine(pr.title), ...parentsPerLine(pr.description)])];
+  const leadIds = (text: string | undefined): number[] => {
+    const ids = bangIds((lines(text).find((l) => l.trim()) ?? '').split(/\.\s/)[0]!);
+    return ids.length > 1 ? ids : [];
+  };
+  // A trailer naming two ids is NOT a list: `Cherry-picked from !54689 (originally
+  // !54620, …)` is one chain on one line (PR 54746), and no multi-source trailer
+  // turned up in the 1,049 reviews measured.
+  const distinctParents = [...new Set([
+    ...leadIds(pr.title), ...leadIds(pr.description),
+    ...parentsPerLine(pr.title), ...parentsPerLine(pr.description),
+  ])];
   // An explicit `Cherry picked from !<id>` trailer names the source outright and
   // outranks any list of merged parents, exactly as it does everywhere below.
   const hasTrailer = /cherry[- ]picked? from !\d+/i.test(pr.description ?? '');

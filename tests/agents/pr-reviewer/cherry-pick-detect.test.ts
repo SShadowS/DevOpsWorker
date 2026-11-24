@@ -307,6 +307,82 @@ describe('detectCherryPick — multi-source ports stay on the full path', () => 
 });
 
 // ---------------------------------------------------------------------------
+// Sources named in prose rather than as a `Merged PR` / `!<id>:` list.
+//
+// PR 62550 opened "Backports !62216, !62347 and !62540 to …" and was compared
+// against !62216 alone; the other two PRs' work was reported as divergence.
+// Counting every `!<id>` in the description is NOT the fix: across 1,049
+// cheap-path reviews (Aug–Nov 2026) it would flip 52, and ~34 of those name one
+// source and only cite others later ("Builds on !60457", "Not included: !59372").
+// The sources sit in the OPENING sentence, in bare `!<id>` lines, or on the
+// trailer line. Each case below is a real description, trimmed.
+// ---------------------------------------------------------------------------
+
+describe('detectCherryPick — sources listed in prose', () => {
+  const several = (title: string, description: string) => detectCherryPick({ title, description });
+
+  test('an opening sentence that names several PRs is several sources (!62550)', () => {
+    const r = several('[Backport 29.x] Validate invoice information before it is sent',
+      'Backports !62216, !62347 and !62540 to `development/29.x`.\n\n### Summary\n'
+      + '- Validates invoice information on every SaaS editing surface (!62216).\n'
+      + '- Extends the validation to Phone No. (!62347).');
+    expect(r.originalPrId).toBeUndefined();
+    expect(r.multiSourcePrIds).toEqual([62216, 62347, 62540]);
+  });
+
+  test('the opening sentence counts whatever its verb or markup (!58527, !58021)', () => {
+    expect(several('[Backport 28.x] Skip external dependencies in demo pipelines',
+      'Backports !58520 and !58525 to `development/28.x`.\n \n## What & why').multiSourcePrIds)
+      .toEqual([58520, 58525]);
+    expect(several('[Backport 29.x] Add demo release pipeline',
+      'Cherry-pick of commits 2626875 and 3a9a82b (squash-merges of !57850 and !57855) onto `release/29.x`.\n\n### Summary')
+      .multiSourcePrIds).toEqual([57850, 57855]);
+    expect(several('[Backport 29.x] X', '<p>This PR backports !1, !2 and !3 to 29.x.</p>').multiSourcePrIds)
+      .toEqual([1, 2, 3]);
+  });
+
+  test('bare `!<id>` lines are a list, with or without a colon (!59294, !59950)', () => {
+    expect(several('[Backport 29.x] Bug/81808 backport', 'Joint cherry-pick of:\n\n!58364\n\n!58692').multiSourcePrIds)
+      .toEqual([58364, 58692]);
+    expect(several('[Backport 29.x] Portal changes from development/29.x',
+      'Cherry-pick to release/29.x of the portal backports merged on development/29.x:\n\n'
+      + '- !59562 #85529 Move the demo portal links\n- !59542 #85133 Item charges lookup').multiSourcePrIds)
+      .toEqual([59562, 59542]);
+  });
+
+  test('a trailer naming the source and its ancestor is one chain, not two sources (!54746)', () => {
+    const r = several('[30.x] Pass the new agent name to EnsureAgent',
+      '## What & why\n \nCherry-pick of !54689 onto `master`.\n \nCherry-picked from !54689 (originally !54620, commit `f4db1ca9`).');
+    expect(r.multiSourcePrIds).toBeUndefined();
+    expect(r.originalPrId).toBe(54689);
+  });
+
+  test('a single source with other PRs cited later stays single (!56275, !60553, !59872)', () => {
+    const cases: Array<[string, string, number]> = [
+      ['[Backport 29.x] fix: update dependency app IDs',
+        'Backports !56258 to `release/29.x`.\n\nCherry-pick of commit 2597cd03 (squash-merge of !56258).\n\n'
+        + '### Summary\nPoint the cloud app at the app IDs from PRs !56216 (master), !56214, and !56215.', 56258],
+      ['[Backport 29.x] #86325 Upgrade: Keep group defaults',
+        'Backport of !60552 to development/29.x (29.2). Same change, identical patch. Builds on !60457 (#86267).', 60552],
+      ['Cherry-pick: #84840 Failed email through a BC email account raises an error',
+        'Cherry-pick of <strong>!59105</strong> to development/29.x.<br><br><strong>Original Pull Request:</strong><br>'
+        + '• !59105: #84840 Failed email — completed 2026-10-21<br><br><strong>Not included:</strong> !59372 (fix).', 59105],
+    ];
+    for (const [title, description, source] of cases) {
+      const r = several(title, description);
+      expect(r.multiSourcePrIds).toBeUndefined();
+      expect(r.originalPrId).toBe(source);
+    }
+  });
+
+  test('one source in the opening sentence does not combine with a Merged PR title', () => {
+    // A port of a port that inherited its parent's description.
+    const r = several('Merged PR 62600: [Backport 28.x] X', 'Backports !62216 to development/29.x.');
+    expect(r.multiSourcePrIds).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Titles that carry no marker word but still name a port.
 //
 // Measured 2026-09-29: 41 full reviews had a title starting `Merged PR <id>:`.
