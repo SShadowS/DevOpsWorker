@@ -11,7 +11,7 @@ The change itself — its correctness, style, performance, security, architectur
 handling and test coverage — was already judged on the source PR, and that review stands.
 Your prompt carries its recommendation when it has one.
 
-Re-deriving that judgement is what the full seven-agent review costs, and it has been paid
+Re-deriving that judgement is what the full multi-agent review costs, and it has been paid
 once for this change already. The value you add is the part no one has looked at yet: whether
 the change survived the move to this branch.
 

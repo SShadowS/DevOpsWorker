@@ -30,7 +30,7 @@ Check two fields:
   **the source branch no longer exists.**
 
 A completed PR whose branch was deleted **cannot exercise any path that checks out
-the source branch**. It silently falls back to the full seven-agent review — the
+the source branch**. It silently falls back to the full multi-agent review — the
 fail-safe direction, so a broken path and a working one look identical, except the
 broken one costs 3x. This exact trap burned a run on PR 52308.
 

@@ -98,7 +98,8 @@ was passed. Name the parameter and what a subscriber now receives.
   (AS0049 catches the object case).
 - An app removed from `internalsVisibleTo` in `app.json`, or an `[InternalEvent]` whose
   subscribing sibling app is not listed there. An `[InternalEvent]` is subscribable from the
-  same module and from the apps named in `internalsVisibleTo` (Learn, AppSourceCop AS0019).
+  same module and from the apps named in `internalsVisibleTo` (Learn, the app.json
+  reference's `internalsVisibleTo` entry; the AS0019 page notes the same).
 
 AppSourceCop does not validate internal symbols by default (`validateInternalSymbols`), so
 nothing automatic guards internal events shared between sibling apps.

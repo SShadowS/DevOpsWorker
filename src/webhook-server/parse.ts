@@ -100,7 +100,7 @@ export interface PRWebhookEvent {
    */
   publishedFromDraft?: true;
   commentKey?: string;
-  /** Set when the triggering comment was `/review-full` — forces the full seven-agent
+  /** Set when the triggering comment was `/review-full` — forces the full multi-agent
    *  review even for a PR `chooseReviewPath` would otherwise route to the backport
    *  reviewer. Absent (not `false`) for a plain `/review`. */
   forceFull?: boolean;
@@ -159,7 +159,7 @@ export function parseWebhookPayload(payload: unknown): PRWebhookEvent | null {
     }
 
     // Strip HTML and check for a review command. `/review` and `/review-full` are
-    // separate commands: the second forces the full seven-agent review on a PR that
+    // separate commands: the second forces the full multi-agent review on a PR that
     // would otherwise route to the cheaper backport reviewer. Anchored so
     // `/review-fully` and `/reviewfull` match neither.
     const plainText = commentContent.replace(/<[^>]+>/g, '').trim();

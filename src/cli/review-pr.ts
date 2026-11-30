@@ -47,10 +47,10 @@ import { buildSuggestionBlock, suggestionEndLine, suggestionApplies } from '../s
 export const COVERAGE_MARKER = '<!-- review-coverage -->';
 
 /**
- * One small line for the bottom of the summary comment: how many of the seven
+ * One small line for the bottom of the summary comment: how many of the roster's
  * specialists actually ran, read from the run's telemetry rather than from what the
  * reviewer says about itself. At low effort the reviewer could skip all of them and
- * still approve; a reader who sees "none of 7 ran" on a large change knows to ask
+ * still approve; a reader who sees "none of N ran" on a large change knows to ask
  * for a fresh review instead of trusting the approval.
  */
 export function reviewCoverageLine(
@@ -89,7 +89,7 @@ export interface ReviewPrArgs {
   prTitle?: string;
   prDescription?: string;
   actionId?: number;
-  /** `--full` — forces the full seven-agent review even when `chooseReviewPath`
+  /** `--full` — forces the full multi-agent review even when `chooseReviewPath`
    *  would otherwise route this PR to the backport reviewer. The CLI-flag half of
    *  the `/review-full` escape hatch (webhook-server/parse.ts's other half); a
    *  human uses the comment, an automated caller (eval harness, script) uses this. */
@@ -134,7 +134,7 @@ export function parseReviewPrArgs(args: string[]): ReviewPrArgs {
  * EVAL-ONLY: rewrite the pinned `model:` frontmatter in every pr-reviewer
  * sub-agent definition so the requested model actually takes effect.
  *
- * The 7 sub-agents under `src/agents/pr-reviewer/.claude/agents/*.md` pin
+ * The sub-agents under `src/agents/pr-reviewer/.claude/agents/*.md` pin
  * `model: opus` in their frontmatter, which wins over the orchestrator's
  * `ANTHROPIC_MODEL` default. Without rewriting them, the opus-vs-sonnet A/B
  * arm measures nothing — every sub-agent stays on opus regardless.
@@ -216,7 +216,7 @@ cannot: aliases, cross-file references, and inherited members.
 /**
  * EVAL-ONLY: append a tool-discipline section to every pr-reviewer sub-agent.
  *
- * The 7 sub-agents inherit `Read`/`Grep`/`Glob`/`LSP` from the orchestrator's
+ * The sub-agents inherit `Read`/`Grep`/`Glob`/`LSP` from the orchestrator's
  * `allowedTools`, but nothing in their prompts steers them there. Measured on
  * PR 52081: 207 Bash calls of which 168 were `sed`/`cat`/`head`/`tail` file
  * reads, 23 `Read` calls, and ZERO LSP calls — 10.0M cache-read tokens on a
@@ -330,10 +330,10 @@ export const AGENT_TRIGGERS: Record<PrSubAgent, string[]> = {
   'al-integration-analyzer': ['HttpClient', 'IntegrationEvent', 'BusinessEvent', 'EventSubscriber', 'PageType = API', 'PageType=API', 'Job Queue', 'JobQueue', 'Codeunit.Run', 'StartSession'],
   'al-architecture-analyzer': ['codeunit ', 'interface ', 'implements ', 'table ', 'tableextension ', 'page ', 'pageextension ', 'report ', 'reportextension ', 'query ', 'xmlport ', 'enum ', 'enumextension '],
   'security-edge-case-analyzer': ['Permission', 'DataClassification', 'IsolatedStorage', 'SecurityFiltering', 'PageType = API', 'PageType=API', 'HttpClient', 'InherentPermissions'],
-  // Files that declare, subscribe to or retire events. A raise removed from a file
-  // that declares no event is not matched; routing is off in production, so the
-  // agent runs on every full review regardless.
-  'al-event-analyzer': ['IntegrationEvent', 'BusinessEvent', 'InternalEvent', 'EventSubscriber', 'IsHandled', '[Obsolete', '#if not CLEAN'],
+  // Always on. An event break can sit in a file with no event keyword: in PR 53410 a
+  // mapper's early exit changed what two events hand to subscribers, and those events
+  // were raised in a file the PR did not touch. The agent costs about $0.13 a review.
+  'al-event-analyzer': [],
 };
 
 function buildRoutingBlock(): string {
@@ -537,7 +537,7 @@ function buildScopedPayloadBlock(): string {
  *
  * This is the lever aimed at cacheCreation, which the token decomposition put at
  * 45% of a review's cost. Each sub-agent caches its own context fresh, and ~98%
- * of that context is the source payload Phase 4 broadcasts to all seven.
+ * of that context is the source payload Phase 4 broadcasts to every sub-agent.
  *
  * Returns the number of files modified (0 when the env var is not `1`).
  */

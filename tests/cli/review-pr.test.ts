@@ -185,10 +185,11 @@ describe('maybeInjectRouting', () => {
     expect(AGENT_TRIGGERS['al-error-pattern-analyzer']).toContain('FieldError');
   });
 
-  test('the event analyzer is routed on event declarations, IsHandled and obsoletion', () => {
-    for (const t of ['IntegrationEvent', 'BusinessEvent', 'InternalEvent', 'EventSubscriber', 'IsHandled', '[Obsolete', '#if not CLEAN']) {
-      expect(AGENT_TRIGGERS['al-event-analyzer']).toContain(t);
-    }
+  test('the event analyzer is always on: an event break can sit in a file with no event keyword', () => {
+    // PR 53410: the change was a mapper's early exit; the events that hand its result
+    // to subscribers were raised in an unchanged file. No keyword in the changed file
+    // would have dispatched the agent.
+    expect(AGENT_TRIGGERS['al-event-analyzer']).toEqual([]);
   });
 
   test('every roster agent appears exactly once', () => {

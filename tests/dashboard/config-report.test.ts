@@ -10,6 +10,7 @@ import {
   buildConfigReport,
 } from '../../src/dashboard/config-report.ts';
 import type { AgentConfig } from '../../src/types/agent.types.ts';
+import { FINDING_SOURCES } from '../../src/agents/pr-reviewer/schema.ts';
 import type { ISettingsStore } from '../../src/config/settings-store.interface.ts';
 import { z } from 'zod';
 
@@ -462,11 +463,11 @@ describe('buildConfigReport', () => {
     expect(planner.overlayOverrideModel).toBeNull();
   });
 
-  test('reports the pr-reviewer sub-agent frontmatter group with 9 files, and includes the ci-waiter inline sub-agent separately', async () => {
+  test('reports the pr-reviewer sub-agent frontmatter group with one file per finding source, and includes the ci-waiter inline sub-agent separately', async () => {
     clearEnv();
     const report = await buildConfigReport({ manifest: {} });
     const prReviewerGroup = report.subAgents.groups.find((g) => g.parentAgent === 'pr-reviewer')!;
-    expect(prReviewerGroup.count).toBe(9);
+    expect(prReviewerGroup.count).toBe(FINDING_SOURCES.length);
     const ciWaiter = report.subAgents.inline.find((s) => s.subagentType === 'ci-waiter')!;
     expect(ciWaiter.parentAgent).toBe('coder');
     expect(ciWaiter.declaredModel).toBe('claude-haiku-4-5');

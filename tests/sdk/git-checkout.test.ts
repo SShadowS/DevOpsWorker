@@ -180,7 +180,7 @@ describe('the completed-PR shape — source branch deleted, merge commit survive
   // Measured on PR 52308: `status: 3` (completed) with
   // `completionOptions.deleteSourceBranch: true`. Azure DevOps deletes the source
   // branch at merge, so NO clone can ever check it out. Without a fallback the
-  // sanity path degrades to the full seven-agent review for every completed PR —
+  // sanity path degrades to the full multi-agent review for every completed PR —
   // the fail-safe direction, which is exactly why it is invisible: a broken path
   // and a working one look identical, except the broken one costs ~3x.
   //

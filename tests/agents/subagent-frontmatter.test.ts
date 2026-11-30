@@ -2,6 +2,7 @@
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'fs';
 import { Glob } from 'bun';
+import { FINDING_SOURCES } from '../../src/agents/pr-reviewer/schema.ts';
 
 // Keys the Claude Code sub-agent frontmatter schema actually supports.
 // `allowed_tools` is NOT one of them — it was used in 12 files and silently ignored.
@@ -80,7 +81,8 @@ describe('sub-agent frontmatter', () => {
     // (2026-09-29, 20-run A/B): on Opus 5.5 it raised two real Criticals, each in
     // 2/2 runs, that the Sonnet validator raised in 0/2, both checked in the code.
     const scoped = files.filter((f) => f.includes('pr-reviewer') && !f.includes('code-review-validator'));
-    expect(scoped.length).toBe(8);
+    // Every pr-reviewer agent file except the validator: roster + test-gap-analyzer, minus one.
+    expect(scoped.length).toBe(FINDING_SOURCES.length - 1);
     for (const f of scoped) {
       expect(readFileSync(f, 'utf-8')).toMatch(/^model:\s*claude-sonnet-5-5\s*$/m);
     }

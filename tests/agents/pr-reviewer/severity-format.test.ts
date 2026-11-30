@@ -14,7 +14,7 @@
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'fs';
 import { Glob } from 'bun';
-import { PRFindingSchema, PRReviewSchema } from '../../../src/agents/pr-reviewer/schema.ts';
+import { PRFindingSchema, PRReviewSchema, FINDING_SOURCES } from '../../../src/agents/pr-reviewer/schema.ts';
 
 const PROMPT = 'src/agents/pr-reviewer/CLAUDE.md';
 const prompt = () => readFileSync(PROMPT, 'utf-8');
@@ -189,7 +189,8 @@ describe('pr-reviewer sub-agents report a location', () => {
 
   test('every pr-reviewer sub-agent is asked for a repo-relative path and a diff line', () => {
     const files = subAgentFiles();
-    expect(files).toHaveLength(9);
+    // One file per name a finding can be attributed to: the roster plus test-gap-analyzer.
+    expect(files).toHaveLength(FINDING_SOURCES.length);
     for (const f of files) {
       const src = readFileSync(f, 'utf-8');
       expect(src).toContain('## Reporting a location');
