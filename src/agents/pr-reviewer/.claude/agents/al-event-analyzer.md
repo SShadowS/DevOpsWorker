@@ -33,6 +33,12 @@ subscriber signatures that no longer match their publisher (the compiler reports
 1. In every changed file, list the event publishers it declares and every call to a
    publisher inside a changed procedure. A raise is a call to a procedure carrying an event
    attribute, usually named `OnBefore…`, `OnAfter…` or `On…`.
+   Then go one step out. For every changed procedure whose return value or `var`
+   parameters can now hold something different (a new early `exit`, a field no longer
+   filled, a different record), find its callers with `LSP incomingCalls` (or `Grep` on the
+   procedure name) and check whether that value reaches an event raise in a caller. Most
+   changes in what subscribers receive arrive this way: the raise sits in unchanged code
+   in another file, so an inventory of the changed files alone finds no event at all.
 2. Read each changed procedure on BOTH sides: the PR version, and the target-branch version
    (`mcp__azureDevOps__get_file_content` with the target branch, or the diff's removed lines).
    A diff hunk shows what changed; only the whole procedure shows what a subscriber now sees.

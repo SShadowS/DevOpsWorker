@@ -53,6 +53,15 @@ describe('al-event-analyzer wiring', () => {
     expect(src).not.toContain('both must honour');
   });
 
+  test('the inventory follows a changed value through unchanged callers to a raise (PR 53410)', () => {
+    // A mapper changed to return a blank record; the events that hand that record to
+    // subscribers were raised in a file the PR did not touch, so an inventory of the
+    // changed files alone found no event and the break went unreported.
+    const src = read('.claude/agents/al-event-analyzer.md');
+    expect(src).toContain('reaches an event raise in a caller');
+    expect(src).toContain('LSP incomingCalls');
+  });
+
   test('existing subscribers that are re-pointed have an owner', () => {
     expect(read('.claude/agents/al-event-analyzer.md')).toContain('re-pointed to a different event');
     expect(read('.claude/agents/al-integration-analyzer.md')).toContain('Publisher isolation');
