@@ -23,6 +23,7 @@ existed — no longer raised, values or signature changed, subscriber output ign
 obsoletion — belong to `al-event-analyzer`.
 - **Event completeness**: Business logic missing extensibility events
 - **Parameter design**: Events lacking necessary context for subscribers
+- **Publisher isolation**: Publishers depending on subscriber behavior
 - **Subscriber independence**: Subscribers affecting each other
 - **Event naming**: Names not reflecting the business action
 - **Handled pattern**: Proper use of IsHandled on new events

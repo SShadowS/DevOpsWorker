@@ -45,6 +45,7 @@ import { repos, getRepoConfig } from '../src/config/repos.ts';
 import { buildConfigFromRepo } from '../src/cli/config.ts';
 import { buildDockerArgs, createVolume, removeContainer, spawnContainer, containerDatabaseUrl } from '../src/sdk/docker.ts';
 import { getPrReviewContainerEnv } from '../src/cli/watch/container-dispatcher.ts';
+import { PR_SUB_AGENTS } from '../src/agents/pr-reviewer/schema.ts';
 import { summarizeSubAgents, isAtOrAfter, type SubAgentRunUsage } from '../src/cli/pr-review-metrics.ts';
 import {
   checkArmCompliance,
@@ -101,12 +102,9 @@ export function validateOauthToken(oauth: boolean, token: string): { ok: true } 
 // Arm table — pure data. See task-7-brief.md Step 1 for the matrix rationale.
 // ---------------------------------------------------------------------------
 
-const SEVEN = [
-  'code-review-validator', 'code-quality-assessor', 'security-edge-case-analyzer',
-  'al-performance-analyzer', 'al-architecture-analyzer', 'al-error-pattern-analyzer',
-  'al-integration-analyzer',
-];
-export const NO_CQA = SEVEN.filter((a) => a !== 'code-quality-assessor');
+// The live roster, not a copy: a copied list kept expecting seven dispatches after
+// an eighth agent joined, and every unrestricted arm failed compliance.
+export const NO_CQA: string[] = PR_SUB_AGENTS.filter((a) => a !== 'code-quality-assessor');
 
 export interface Arm {
   name: string;
@@ -234,7 +232,7 @@ export function leverFlagsFor(arm: Arm): LeverFlags {
  * not bypassed.
  */
 /** The full roster when an arm sets no `agentSet` restriction. */
-export const FULL_ROSTER = SEVEN.length;
+export const FULL_ROSTER = PR_SUB_AGENTS.length;
 
 /** SDK-internal; bills a fraction of a cent and appears in every run. */
 const SDK_INTERNAL_MODEL = 'claude-haiku-4-5-20251001';
@@ -270,7 +268,7 @@ export function buildComplianceVerdict(
     {
       dispatchCount,
       // An arm that restricts the roster should emit exactly that many dispatches;
-      // one that does not should emit the full seven.
+      // one that does not should emit the full roster.
       expectedDispatch: arm.agentSet?.length ?? FULL_ROSTER,
       modelUsageKeys,
       allowedModels: allowedModelsFor(arm),

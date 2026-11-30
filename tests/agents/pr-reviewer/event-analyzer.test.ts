@@ -30,13 +30,37 @@ describe('al-event-analyzer wiring', () => {
     expect(read('CLAUDE.md')).toContain('| events: existing event contract broken | Logic Error |');
   });
 
-  test('the test-only-subscriber downgrade does not apply to shipped extension events', () => {
-    expect(read('CLAUDE.md')).toContain('This does not apply to a shipped Business or Integration event');
+  test('the test-only-subscriber downgrade does not apply to shipped extension events, internal ones included', () => {
+    const src = read('CLAUDE.md');
+    expect(src).toContain('This does not apply to a shipped Business or Integration event');
+    expect(src).toContain('an Internal event used by an app named in `internalsVisibleTo`');
+  });
+
+  test('the release-state gate covers changes to existing events', () => {
+    expect(read('CLAUDE.md')).toContain('This gate covers removing or changing an existing event too');
+  });
+
+  test('the agent reads the target side through a tool that can see it', () => {
+    const src = read('.claude/agents/al-event-analyzer.md');
+    expect(src).toContain('git grep');
+    expect(src).toContain("git branch -r --list 'origin/release/*'");
+  });
+
+  test('the agent cites only validated rules and claims', () => {
+    const src = read('.claude/agents/al-event-analyzer.md');
+    expect(src).toContain('| AS0049 |');
+    expect(src).not.toContain('SetLoadFields');
+    expect(src).not.toContain('both must honour');
+  });
+
+  test('existing subscribers that are re-pointed have an owner', () => {
+    expect(read('.claude/agents/al-event-analyzer.md')).toContain('re-pointed to a different event');
+    expect(read('.claude/agents/al-integration-analyzer.md')).toContain('Publisher isolation');
   });
 
   test('the integration analyzer keeps only the design of new events', () => {
     const src = read('.claude/agents/al-integration-analyzer.md');
-    expect(src).not.toContain('Publisher isolation');
+    expect(src).toContain('### 1. Event Publisher/Subscriber Patterns (new events)');
     expect(src).toContain('al-event-analyzer');
   });
 });

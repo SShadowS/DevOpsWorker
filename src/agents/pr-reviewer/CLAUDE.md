@@ -241,7 +241,9 @@ from a latent one has to re-derive that themselves for every finding, which is
 the fastest way to lose their trust in the whole review.
 This does not apply to a shipped Business or Integration event: its subscribers
 are mostly partner apps this repository cannot see, so finding no production
-subscriber here proves nothing. Keep the event analyzer's severity for those.
+subscriber here proves nothing. The same holds for an Internal event used by an app named in `internalsVisibleTo`: code search covers
+only default branches, so the sibling app's subscriber may simply not be indexed.
+Keep the event analyzer's severity for those, subject to the release-state gate below.
 
 **Carry the recorded disposition.** Before you assign a severity, look for this
 finding's history: the existing PR comments fetched in Phase 2, the prompt's
@@ -312,6 +314,10 @@ severity.
    named tag, a published version, or a thread stating it reached a tenant.
    Critical additionally requires a concrete upgrade path that fails or loses
    data in that named environment.
+   This gate covers removing or changing an existing event too, with the same
+   evidence tiers: release-branch existence alone is Needs verification at Minor,
+   Major needs a named tag or published version, and Critical additionally needs
+   a named subscriber that stops working.
 3. **AL language and test-framework claims rest on the documented rule.** When
    a finding's severity depends on what the AL compiler, the runtime, or the
    test framework does, cite the Microsoft Learn page that states it and name

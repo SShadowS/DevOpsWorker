@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { PR_SUB_AGENTS } from '../../src/agents/pr-reviewer/schema.ts';
 import {
   argFrom,
   hasFrom,
@@ -8,6 +9,7 @@ import {
   validateOauthToken,
   ARMS,
   NO_CQA,
+  FULL_ROSTER,
   selectArms,
   expectedModelFor,
   leverFlagsFor,
@@ -101,9 +103,13 @@ describe('ARMS', () => {
     expect(ARMS).toHaveLength(8);
   });
 
-  test('NO_CQA excludes code-quality-assessor and keeps the other 6', () => {
+  test('NO_CQA excludes code-quality-assessor and keeps the rest of the roster', () => {
     expect(NO_CQA).not.toContain('code-quality-assessor');
-    expect(NO_CQA).toHaveLength(6);
+    expect(NO_CQA).toEqual(PR_SUB_AGENTS.filter((a) => a !== 'code-quality-assessor'));
+  });
+
+  test('an unrestricted arm expects one dispatch per roster agent', () => {
+    expect(FULL_ROSTER).toBe(PR_SUB_AGENTS.length);
   });
 
   test('lean enables all four levers', () => {

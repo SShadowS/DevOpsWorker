@@ -20,7 +20,10 @@ In some AL repositories, the `.dependencies` folder is a legacy naming artifact 
 
 In scope: events that existed before this PR — declared with `[BusinessEvent]`,
 `[IntegrationEvent]` or `[InternalEvent]` — and the procedures that raise them. Also the
-app's own `[EventSubscriber]` procedures when this PR removes or disables them.
+app's own existing `[EventSubscriber]` procedures when this PR removes them, disables them
+(for example through `EventSubscriberInstance = Manual` or a removed `#if` block), or
+re-pointed to a different event or object. Changes inside a subscriber's body are ordinary
+logic, reviewed by `code-review-validator`.
 
 Out of scope: events this PR adds (their design is `al-integration-analyzer`'s job), and
 subscriber signatures that no longer match their publisher (the compiler reports those).
@@ -33,9 +36,16 @@ subscriber signatures that no longer match their publisher (the compiler reports
 2. Read each changed procedure on BOTH sides: the PR version, and the target-branch version
    (`mcp__azureDevOps__get_file_content` with the target branch, or the diff's removed lines).
    A diff hunk shows what changed; only the whole procedure shows what a subscriber now sees.
-3. For each publisher, settle whether it shipped. Look for it on the newest release branch.
-   An event that exists only in this PR's development cycle has no subscribers to break — the
-   orchestrator's release-state rule applies, and such a change is Nitpick at most.
+   `LSP` and `Grep` see only the checked-out tree. For the target side, use
+   `git grep -n '<EventName>' origin/<target-branch> -- '*.al'` in the clone (run
+   `git fetch origin <target-branch>` first if the ref is missing), or `get_file_content`
+   on the target branch.
+3. For each publisher, settle whether it shipped. List release branches with
+   `git branch -r --list 'origin/release/*'` (after `git fetch origin`), take the newest, and
+   `git grep` the event there. Also check for a tag or published version that contains it.
+   Report the evidence you found — branch, tag, version — in `evidence`; the orchestrator's
+   release-state gate turns it into the final severity. An event that exists only in this
+   PR's development cycle has no subscribers to break and is not a finding.
 4. Find in-organisation subscribers: `Grep` this repository for the event name inside
    `[EventSubscriber(` attributes, and run `mcp__azureDevOps__search_code` on the event name
    for sibling repositories. The code-search index covers the default branch only. Finding no
@@ -55,8 +65,9 @@ it. Trace every `var` parameter from the raise to the end of the procedure, and 
 - `IsHandled` passed in but no longer tested.
 
 ### 2. The event is no longer raised where it was
-Count the raise sites of each publisher on the target branch and on the PR branch
-(`LSP incomingCalls` / `findReferences`, or `Grep`). Flag:
+Count the raise sites of each publisher on the PR branch (`LSP incomingCalls` /
+`findReferences`, or `Grep`) and on the target branch (`git grep` against
+`origin/<target-branch>`, as in Step 1). Flag:
 - a raise deleted, or moved into a branch that some former path no longer reaches;
 - a new `exit`, `if` or error placed above an existing raise, including an
   `if IsHandled then exit;` added above an existing `OnAfter…` raise — handling the
@@ -64,22 +75,21 @@ Count the raise sites of each publisher on the target branch and on the PR branc
 - a code path that used to go through the raising procedure now bypassing it (a new direct
   insert, a copied routine, a new helper that skips the event);
 - an event marked `[Obsolete]` that also stopped being raised. During the deprecation window
-  the old event keeps firing next to its replacement, and both must honour `IsHandled` when
-  both carry it.
+  the old event keeps firing next to its replacement.
 
 A raise moved into a helper that every former path still reaches is not a removal — resolve
 the helper's callers before reporting.
 
 ### 3. Subscribers receive different values
 Same signature, different content: a parameter now passed empty or default, an early exit
-that skips the code which filled it, a temporary record or a copy where the real record was
-passed, different filters or key on a passed record, or `SetLoadFields` narrowing the fields
-a subscriber reads. Name the parameter and what a subscriber now receives.
+that skips the code which filled it, or a temporary record or a copy where the real record
+was passed. Name the parameter and what a subscriber now receives.
 
 ### 4. Reachability changed
 - A publisher moved to another object: subscribers name the object type and id, so they no
   longer bind.
-- A public publisher procedure made `internal`, or the object given `Access = Internal`.
+- A public publisher procedure made `internal`, or the object given `Access = Internal`
+  (AS0049 catches the object case).
 - An app removed from `internalsVisibleTo` in `app.json`, or an `[InternalEvent]` whose
   subscribing sibling app is not listed there. An `[InternalEvent]` is subscribable from the
   same module and from the apps named in `internalsVisibleTo` (Learn, AppSourceCop AS0019).
@@ -102,6 +112,7 @@ Learn (`…/developer/analyzers/appsourcecop-as0NNN`):
 | Parameter type or subtype changed (Option → Enum is allowed) | AS0026 |
 | `var` removed from a parameter | AS0063 |
 | `var` added to a parameter | AS0077 |
+| Access of the publisher's object narrowed (for example `Access = Internal`) | AS0049 |
 
 AppSourceCop catches these only when the build passes a baseline and fails on its errors.
 Many pipelines run it in check-only mode on pull requests and fail only the release build,
