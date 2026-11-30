@@ -26,8 +26,27 @@ describe('al-event-analyzer wiring', () => {
     expect(src).toContain('| `al-event-analyzer` |');
   });
 
-  test('a broken event contract is filed as a logic error, not best practice', () => {
-    expect(read('CLAUDE.md')).toContain('| events: existing event contract broken | Logic Error |');
+  test('a broken event contract is a logic error; obsoletion hygiene is best practice', () => {
+    const src = read('CLAUDE.md');
+    expect(src).toContain('| events: existing event contract broken (high, medium) | Logic Error |');
+    expect(src).toContain('| events: obsoletion hygiene, raise inside a TryFunction (low) | Best Practice |');
+  });
+
+  test('an extension-point event can reach Critical without a named subscriber', () => {
+    // Partner subscribers cannot be seen from the repository, so requiring a named one
+    // made Critical reachable only through the organisation's own apps.
+    expect(read('CLAUDE.md')).toContain('declared in an extension-point object');
+    expect(read('.claude/agents/al-event-analyzer.md')).toContain('`extension_point`');
+  });
+
+  test('an obsoleted event that stops firing is medium, not high', () => {
+    expect(read('.claude/agents/al-event-analyzer.md'))
+      .toContain('When the event that stopped firing carries `[Obsolete]`, this medium rating applies, not the high one');
+  });
+
+  test('signature breaks drop to low when the pull-request build already fails on them', () => {
+    expect(read('.claude/agents/al-event-analyzer.md'))
+      .toContain('When the repository\'s pull-request build fails on AppSourceCop errors');
   });
 
   test('the test-only-subscriber downgrade does not apply to shipped extension events, internal ones included', () => {

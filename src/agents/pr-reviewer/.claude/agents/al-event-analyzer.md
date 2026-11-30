@@ -168,6 +168,7 @@ Respond with a valid JSON object in this exact structure:
       "severity": "high|medium|low",
       "category": "output_ignored|raise_removed|values_changed|reachability|signature|obsoletion|try_function",
       "event": "Name of the affected event publisher",
+      "extension_point": "true when the publisher is declared in an object whose name or folder marks it as an extension point (…Events, ExtensionPoints); false otherwise",
       "file": "Repo-relative path of the changed file",
       "line": "Line number on the RIGHT (source-branch) side of the diff",
       "location": "The enclosing procedure, trigger, or method name — nothing else",
@@ -183,6 +184,10 @@ Respond with a valid JSON object in this exact structure:
 
 ## Severity Classification
 
+Set `extension_point` on every finding: the orchestrator lets an extension-point event
+reach Critical on a published version alone, because its subscribers are partner apps no
+search here can find.
+
 **High** — a shipped event's existing subscribers stop working, with the effect named:
 - the event is no longer raised on a path where it was;
 - changes subscribers make are thrown away, or `IsHandled` is ignored;
@@ -190,9 +195,11 @@ Respond with a valid JSON object in this exact structure:
   cycle preceded it.
 
 **Medium** —
-- a signature change from the table above;
+- a signature change from the table above. When the repository's pull-request build fails on AppSourceCop errors
+  (read how AppSourceCop is configured in the repository's pipeline definitions), the build
+  already blocks the break: report it at low and say CI will stop it;
 - subscribers receive different values, with the affected parameter named;
-- an obsoleted event that stopped firing before its removal;
+- an obsoleted event that stopped firing before its removal. When the event that stopped firing carries `[Obsolete]`, this medium rating applies, not the high one: its subscribers were warned;
 - `IsHandled` added to an existing event, or an `IsHandled` exit added above an `OnAfter…` raise;
 - a `CLEANxx` removal that drops a live subscriber.
 

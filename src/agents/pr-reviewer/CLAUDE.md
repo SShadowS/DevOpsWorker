@@ -317,7 +317,12 @@ severity.
    This gate covers removing or changing an existing event too, with the same
    evidence tiers: release-branch existence alone is Needs verification at Minor,
    Major needs a named tag or published version, and Critical additionally needs
-   a named subscriber that stops working.
+   a named subscriber that stops working. One exception to that last tier: when the
+   event is declared in an extension-point object (the event analyzer reports
+   `extension_point: true`), a published version contains it, and it was removed,
+   stopped firing, or can no longer be bound with no deprecation first, Critical
+   needs no named subscriber. An event published as an extension point exists for
+   partner apps, and those subscribers cannot be seen from this repository.
 3. **AL language and test-framework claims rest on the documented rule.** When
    a finding's severity depends on what the AL compiler, the runtime, or the
    test framework does, cite the Microsoft Learn page that states it and name
@@ -370,7 +375,8 @@ severity.
 | performance: all findings | Performance |
 | error-handling: all findings | Error Handling |
 | integration: events | Best Practice |
-| events: existing event contract broken | Logic Error |
+| events: existing event contract broken (high, medium) | Logic Error |
+| events: obsoletion hygiene, raise inside a TryFunction (low) | Best Practice |
 | integration: api/http/security | Security |
 | security: all findings | Security |
 | quality: naming | Naming Convention |
