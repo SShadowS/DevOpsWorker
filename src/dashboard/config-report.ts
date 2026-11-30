@@ -147,7 +147,7 @@ const EVAL_LEVERS: LeverDef[] = [
     key: 'PR_REVIEW_AGENT_SET',
     predicate: NON_BLANK,
     sourceRef: 'src/cli/review-pr.ts:247-248',
-    description: 'Restricts which of the 7 sub-agents the orchestrator dispatches.',
+    description: 'Restricts which of the review sub-agents the orchestrator dispatches.',
   },
   {
     key: 'PR_REVIEW_AGENT_ROUTING',

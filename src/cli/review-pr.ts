@@ -272,7 +272,7 @@ For THIS run the available sub-agent set is exactly these ${clean.length}:
 
 ${numbered}
 
-Phase 4 describes the full seven-agent roster; this run ships a subset of it, so
+Phase 4 describes the full ${PR_SUB_AGENTS.length}-agent roster; this run ships a subset of it, so
 dispatch these ${clean.length} in parallel and synthesise from their findings. Every
 other instruction in Phase 4, 5 and 6 applies unchanged — severity mapping,
 deduplication, the recommendation rule and the posting flow are all identical.

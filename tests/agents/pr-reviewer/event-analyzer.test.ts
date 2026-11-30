@@ -1,0 +1,42 @@
+import { describe, test, expect } from 'bun:test';
+import { existsSync, readFileSync } from 'fs';
+import { PR_SUB_AGENTS } from '../../../src/agents/pr-reviewer/schema.ts';
+
+const DIR = 'src/agents/pr-reviewer';
+const read = (p: string) => readFileSync(`${DIR}/${p}`, 'utf-8');
+
+describe('al-event-analyzer wiring', () => {
+  test('every roster agent has a prompt file the Agent tool can discover', () => {
+    for (const name of PR_SUB_AGENTS) {
+      expect(existsSync(`${DIR}/.claude/agents/${name}.md`)).toBe(true);
+    }
+  });
+
+  test('the agent file names itself and pins the sub-agent model', () => {
+    const src = read('.claude/agents/al-event-analyzer.md');
+    expect(src).toMatch(/^---\r?\nname: al-event-analyzer\r?\n/);
+    expect(src).toMatch(/\r?\nmodel: claude-sonnet-5-5\r?\n/);
+  });
+
+  test('the orchestrator dispatches it and counts eight agents', () => {
+    const src = read('CLAUDE.md');
+    expect(src).toContain('Dispatch the `al-event-analyzer` agent.');
+    expect(src).toContain('Launch **8 agents in parallel**');
+    expect(src).not.toMatch(/\b7 (specialized|review) agents|\*\*7 agents/);
+    expect(src).toContain('| `al-event-analyzer` |');
+  });
+
+  test('a broken event contract is filed as a logic error, not best practice', () => {
+    expect(read('CLAUDE.md')).toContain('| events: existing event contract broken | Logic Error |');
+  });
+
+  test('the test-only-subscriber downgrade does not apply to shipped extension events', () => {
+    expect(read('CLAUDE.md')).toContain('This does not apply to a shipped Business or Integration event');
+  });
+
+  test('the integration analyzer keeps only the design of new events', () => {
+    const src = read('.claude/agents/al-integration-analyzer.md');
+    expect(src).not.toContain('Publisher isolation');
+    expect(src).toContain('al-event-analyzer');
+  });
+});

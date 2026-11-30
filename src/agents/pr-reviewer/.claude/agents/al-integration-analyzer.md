@@ -17,13 +17,15 @@ Analyze AL code for integration quality including event patterns, API page desig
 
 ## Analysis Framework
 
-### 1. Event Publisher/Subscriber Patterns
+### 1. Event Publisher/Subscriber Patterns (new events)
+Review the design of events and subscribers this PR ADDS. Changes to events that already
+existed — no longer raised, values or signature changed, subscriber output ignored,
+obsoletion — belong to `al-event-analyzer`.
 - **Event completeness**: Business logic missing extensibility events
 - **Parameter design**: Events lacking necessary context for subscribers
-- **Publisher isolation**: Publishers depending on subscriber behavior
 - **Subscriber independence**: Subscribers affecting each other
 - **Event naming**: Names not reflecting the business action
-- **Handled pattern**: Proper use of IsHandled for extensibility
+- **Handled pattern**: Proper use of IsHandled on new events
 - **Manual subscribers**: Missing [EventSubscriber] attributes
 
 ### 2. API Page Design

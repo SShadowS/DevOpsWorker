@@ -80,7 +80,7 @@ describe('sub-agent frontmatter', () => {
     // (2026-09-29, 20-run A/B): on Opus 5.5 it raised two real Criticals, each in
     // 2/2 runs, that the Sonnet validator raised in 0/2, both checked in the code.
     const scoped = files.filter((f) => f.includes('pr-reviewer') && !f.includes('code-review-validator'));
-    expect(scoped.length).toBe(7);
+    expect(scoped.length).toBe(8);
     for (const f of scoped) {
       expect(readFileSync(f, 'utf-8')).toMatch(/^model:\s*claude-sonnet-5-5\s*$/m);
     }
