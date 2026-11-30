@@ -330,6 +330,10 @@ export const AGENT_TRIGGERS: Record<PrSubAgent, string[]> = {
   'al-integration-analyzer': ['HttpClient', 'IntegrationEvent', 'BusinessEvent', 'EventSubscriber', 'PageType = API', 'PageType=API', 'Job Queue', 'JobQueue', 'Codeunit.Run', 'StartSession'],
   'al-architecture-analyzer': ['codeunit ', 'interface ', 'implements ', 'table ', 'tableextension ', 'page ', 'pageextension ', 'report ', 'reportextension ', 'query ', 'xmlport ', 'enum ', 'enumextension '],
   'security-edge-case-analyzer': ['Permission', 'DataClassification', 'IsolatedStorage', 'SecurityFiltering', 'PageType = API', 'PageType=API', 'HttpClient', 'InherentPermissions'],
+  // Files that declare, subscribe to or retire events. A raise removed from a file
+  // that declares no event is not matched; routing is off in production, so the
+  // agent runs on every full review regardless.
+  'al-event-analyzer': ['IntegrationEvent', 'BusinessEvent', 'InternalEvent', 'EventSubscriber', 'IsHandled', '[Obsolete', '#if not CLEAN'],
 };
 
 function buildRoutingBlock(): string {

@@ -185,10 +185,17 @@ describe('maybeInjectRouting', () => {
     expect(AGENT_TRIGGERS['al-error-pattern-analyzer']).toContain('FieldError');
   });
 
-  test('all seven agents appear exactly once', () => {
+  test('the event analyzer is routed on event declarations, IsHandled and obsoletion', () => {
+    for (const t of ['IntegrationEvent', 'BusinessEvent', 'InternalEvent', 'EventSubscriber', 'IsHandled', '[Obsolete', '#if not CLEAN']) {
+      expect(AGENT_TRIGGERS['al-event-analyzer']).toContain(t);
+    }
+  });
+
+  test('every roster agent appears exactly once', () => {
     expect(Object.keys(AGENT_TRIGGERS).sort()).toEqual([
       'al-architecture-analyzer',
       'al-error-pattern-analyzer',
+      'al-event-analyzer',
       'al-integration-analyzer',
       'al-performance-analyzer',
       'code-quality-assessor',

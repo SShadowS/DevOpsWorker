@@ -17,6 +17,7 @@ export const PR_SUB_AGENTS = [
   'al-integration-analyzer',
   'al-architecture-analyzer',
   'security-edge-case-analyzer',
+  'al-event-analyzer',
 ] as const;
 
 export type PrSubAgent = typeof PR_SUB_AGENTS[number];
