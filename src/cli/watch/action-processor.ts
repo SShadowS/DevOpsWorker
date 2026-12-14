@@ -253,6 +253,9 @@ export async function executeAction(
     // Use PR ID as workspace volume name (not work item ID)
     const workspaceVolume = `pr-review-${prId}`;
     const containerName = `pr-review-${prId}`;
+    // Thrown after cleanup so the action is recorded as failed. Not thrown where it
+    // happens: the catch below would send a second, wrong "spawn failed" alert.
+    let failure: Error | undefined;
     try {
       // Create workspace volume. Names here are PR-keyed (pr-review-{prId}), not the
       // wi-{id} scheme createWorkspaceVolume derives — use the generic, name-agnostic
@@ -289,6 +292,7 @@ export async function executeAction(
         log(`[PR #${prId}] Review completed`);
       } else {
         log(`[PR #${prId}] Review container exited with code ${exitCode}`);
+        failure = new Error(`PR review container exited with code ${exitCode}`);
         // Dedup: review-pr.ts inside the container already notifies on agent
         // errors (rate-limit, validation, etc.) and writes a pr_reviews row.
         // Only notify here when the container died before saving — i.e. there
@@ -314,6 +318,7 @@ export async function executeAction(
     } catch (err) {
       logError(`[PR #${prId}] Failed to review`, err);
       const msg = err instanceof Error ? err.message : String(err);
+      failure = err instanceof Error ? err : new Error(msg);
       await notifyDiscord({
         title: `PR review spawn failed`,
         description: msg,
@@ -329,6 +334,7 @@ export async function executeAction(
       // Clean up workspace volume (PR-keyed name — see createVolume call above)
       await removeVolume(workspaceVolume);
     }
+    if (failure) throw failure;
     return;
   }
 

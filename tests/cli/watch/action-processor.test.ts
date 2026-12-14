@@ -1,7 +1,13 @@
-import { describe, test, expect } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { applyRerun, type ApplyRerunOptions } from '../../../src/cli/watch/work-detector.ts';
 import { ensurePat } from '../../../src/cli/watch/env-actions.ts';
-import { buildReviewPrExtraArgs } from '../../../src/cli/watch/action-processor.ts';
+import { buildReviewPrExtraArgs, executeAction, trackedExecute } from '../../../src/cli/watch/action-processor.ts';
+import { registerRepos, repos } from '../../../src/config/repos.ts';
+import type { IActionStore } from '../../../src/pipeline/action-store.interface.ts';
+import type { IPRReviewStore } from '../../../src/pipeline/pr-review-store.interface.ts';
+import type { IStateStore } from '../../../src/pipeline/state-store.interface.ts';
+import type { PipelineAction } from '../../../src/dashboard/actions.ts';
+import type { WatchConfig } from '../../../src/cli/watch/container-dispatcher.ts';
 import { parseWebhookPayload } from '../../../src/webhook-server/parse.ts';
 import { buildReviewPrActionFeedback } from '../../../src/webhook-server/index.ts';
 import { parseReviewPrArgs } from '../../../src/cli/review-pr.ts';
@@ -281,6 +287,102 @@ describe('forceFull composition: webhook -> action -> argv -> parsed args', () =
 
   test('/review survives all four real hops as forceFull === false', () => {
     expect(forceFullThroughTheChain('/review')).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// review-pr terminal status. A container that died in an Azure DevOps outage
+// was logged but recorded as completed with no error, so the missing review
+// was invisible in the action list. Bun.spawn is replaced: no docker runs.
+// ---------------------------------------------------------------------------
+
+describe('review-pr action status', () => {
+  const REPO_KEY = 'action-processor-fixture';
+  const originalSpawn = Bun.spawn;
+  const originalFetch = globalThis.fetch;
+  const originalWebhook = process.env['DISCORD_WEBHOOK_URL'];
+  let notifications: string[];
+  let dockerCalls: string[][];
+
+  beforeEach(() => {
+    notifications = [];
+    dockerCalls = [];
+    process.env['DISCORD_WEBHOOK_URL'] = 'https://discord.invalid/webhook';
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      notifications.push(JSON.parse(String(init?.body)).embeds[0].title);
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    registerRepos({
+      [REPO_KEY]: {
+        active: true,
+        url: 'https://example.com/action-processor-fixture.git',
+        branch: 'main',
+        azureDevOps: {
+          project: 'P', repositoryId: 'action-processor-fixture-id', repositoryName: 'R',
+          areaPath: 'ActionProcessorFixture\\Area',
+        },
+        repoKey: 'ActionProcessorFixture',
+        companions: {},
+        layout: { appRoot: 'Cloud', source: 'Cloud/Al', testAppRoot: 'Test', test: 'Test/Src' },
+      },
+    });
+  });
+
+  afterEach(() => {
+    Bun.spawn = originalSpawn;
+    globalThis.fetch = originalFetch;
+    if (originalWebhook === undefined) delete process.env['DISCORD_WEBHOOK_URL'];
+    else process.env['DISCORD_WEBHOOK_URL'] = originalWebhook;
+    delete repos[REPO_KEY];
+  });
+
+  /** Runs one review action; `onRun` stands in for `docker run`. */
+  async function runReview(onRun: () => number, savedReview: unknown = null): Promise<string> {
+    Bun.spawn = ((cmd: string[]) => {
+      dockerCalls.push(cmd);
+      const exitCode = cmd[1] === 'run' ? onRun() : 0;
+      return { exited: Promise.resolve(exitCode), exitCode };
+    }) as unknown as typeof Bun.spawn;
+
+    let status = 'none';
+    const actionStore = {
+      markCompleted: async () => { status = 'completed'; },
+      markFailed: async (_id: number, error: string) => { status = `failed: ${error}`; },
+    } as unknown as IActionStore;
+    const action = {
+      id: 7, workItemId: 0, type: 'review-pr',
+      feedback: JSON.stringify({ prId: 123, repoKey: REPO_KEY, repositoryId: 'action-processor-fixture-id' }),
+    } as unknown as PipelineAction;
+
+    await trackedExecute(actionStore, 7, () => executeAction(
+      action,
+      {} as IStateStore,
+      { findByActionId: async () => savedReview } as unknown as IPRReviewStore,
+      mockConfig('pat'),
+      { stateVolume: 's', imageName: 'img' } as unknown as WatchConfig,
+    )).catch(() => {});
+    return status;
+  }
+
+  test('exit 0 is completed, with no alert', async () => {
+    expect(await runReview(() => 0)).toBe('completed');
+    expect(notifications).toEqual([]);
+  });
+
+  test('a non-zero exit is failed, with exactly one alert and the volume removed', async () => {
+    expect(await runReview(() => 1)).toBe('failed: PR review container exited with code 1');
+    expect(notifications).toEqual(['PR review container exit 1']);
+    expect(dockerCalls.at(-1)).toEqual(['docker', 'volume', 'rm', '-f', 'pr-review-123']);
+  });
+
+  test('a non-zero exit after the container saved its own error row is failed, with no second alert', async () => {
+    expect(await runReview(() => 1, { id: 1 })).toBe('failed: PR review container exited with code 1');
+    expect(notifications).toEqual([]);
+  });
+
+  test('a container that could not be started is failed, with exactly one alert', async () => {
+    expect(await runReview(() => { throw new Error('docker missing'); })).toBe('failed: docker missing');
+    expect(notifications).toEqual(['PR review spawn failed']);
   });
 });
 
