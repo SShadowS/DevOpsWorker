@@ -42,9 +42,18 @@ cache_companion() {
     else
       echo "Cloning companion ${name} (branch: ${branch})..."
     fi
-    # Clear a failed pull, or a half-made clone a killed container left behind;
+    # Clone beside the old copy and swap only once the clone is whole, so an outage
+    # cannot destroy a good copy. Clear what a killed container left behind first;
     # git clone refuses a folder that exists and is not empty.
-    rm -rf "${dir}"
-    retry_git git clone --depth 1 --single-branch --branch "${branch}" "${url}" "${dir}"
+    local fresh="${root}/.${name}.new"
+    rm -rf "${fresh}"
+    if retry_git git clone --depth 1 --single-branch --branch "${branch}" "${url}" "${fresh}"; then
+      rm -rf "${dir}" && mv "${fresh}" "${dir}"
+      exit
+    fi
+    rm -rf "${fresh}"
+    # Older code beats no code, as long as the old copy is a readable repo.
+    [ -d "${dir}/.git" ] && git -C "${dir}" rev-parse --verify --quiet HEAD >/dev/null || exit 1
+    echo "WARNING: could not update ${name}, using the existing copy, which may be out of date"
   ) 9>"${root}/.${name}.lock"
 }

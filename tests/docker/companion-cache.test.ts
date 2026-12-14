@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -58,4 +58,26 @@ describe.skipIf(!hasFlock)('companion cache (flock)', () => {
     expect(existsSync(join(root, 'BC', '.git'))).toBe(true);
     expect(existsSync(join(root, 'BC', 'junk'))).toBe(false);
   }, 60_000);
+
+  // An Azure DevOps outage once made every pull and clone fail, and the good copy
+  // had already been deleted to make room for the clone.
+  test('when the remote is unreachable, the existing copy is kept and used', async () => {
+    const dir = join(root, 'BC');
+    rmSync(dir, { recursive: true, force: true });
+    expect(await runConcurrently(1)).toEqual([0]);
+    const head = sh('git rev-parse HEAD', dir);
+    renameSync(origin, `${origin}.away`);
+    try {
+      expect(await runConcurrently(1)).toEqual([0]);
+      expect(sh('git rev-parse HEAD', dir)).toBe(head);
+      expect(existsSync(join(dir, 'a.txt'))).toBe(true);
+      expect(existsSync(join(root, '.BC.new'))).toBe(false);
+
+      // Nothing to fall back to: still a failure, so the entrypoint skips it.
+      rmSync(dir, { recursive: true, force: true });
+      expect(await runConcurrently(1)).toEqual([1]);
+    } finally {
+      renameSync(`${origin}.away`, origin);
+    }
+  }, 120_000);
 });
